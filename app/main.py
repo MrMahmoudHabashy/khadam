@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import signal
 import sys
 
@@ -11,6 +12,7 @@ from .agent.loop import Agent
 from .bot.api import TelegramAPI, TelegramError
 from .bot.poller import TelegramBot
 from .config import load_config
+from .health import start_health_server
 from .llm.providers import mask_key
 from .llm.router import ProviderRouter
 from .memory.store import MemoryStore
@@ -96,6 +98,13 @@ def main(argv: list[str] | None = None) -> int:
 
     api.delete_webhook()
     print_banner(config, router, me)
+
+    port = os.environ.get("PORT")
+    if port:
+        try:
+            start_health_server(int(port))
+        except Exception as exc:  # never let the health port stop the bot
+            log.warning("تعذر تشغيل سيرفر الصحة على المنفذ %s: %s", port, exc)
 
     def handle_signal(signum, frame):
         log.info("signal %s received, shutting down", signum)
